@@ -1,0 +1,138 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(cuid())
+  email           String   @unique
+  name            String?
+  phone           String?
+  role            String   @default("CLIENT")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  pets            Pet[]
+  serviceRequests ServiceRequest[]
+  reviews         Review[]
+  caregivers      Caregiver[]
+}
+
+model Pet {
+  id          String   @id @default(cuid())
+  name        String
+  type        String
+  breed       String?
+  age         String?
+  size        String?
+  weight      String?
+  gender      String?
+  coatType    String?
+  energyLevel String?
+  isVaccinated Boolean  @default(false)
+  isNeutered  Boolean  @default(false)
+  hasMicrochip Boolean  @default(false)
+  medications String?
+  allergies   String?
+  specialNeeds String?
+  behavior    String?
+  vetInfo     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Service requests
+  serviceRequests ServiceRequest[]
+}
+
+model ServiceRequest {
+  id              String   @id @default(cuid())
+  serviceType     String
+  status          String   @default("PENDING")
+
+  // Cambiar Json a String para SQLite
+  petInfo         String   // JSON como string
+  serviceDetails  String   // JSON como string
+  contactInfo     String   // JSON como string
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  petId           String?
+  pet             Pet?     @relation(fields: [petId], references: [id])
+
+  caregiverId     String?
+  caregiver       Caregiver? @relation(fields: [caregiverId], references: [id])
+  reviews         Review[]
+}
+
+model Caregiver {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  experience  String?
+  availability String?  // JSON como string
+  location    String?
+  rating      Float    @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user        User     @relation(fields: [userId], references: [id])
+  services    CaregiverService[]
+  servicesProvided ServiceRequest[]
+  reviews     Review[]
+}
+
+model CaregiverService {
+  id           String @id @default(cuid())
+  caregiverId  String
+  serviceId    String
+  price        String
+  description  String?
+
+  // Relations
+  caregiver    Caregiver @relation(fields: [caregiverId], references: [id], onDelete: Cascade)
+  service      Service   @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([caregiverId, serviceId])
+}
+
+model Service {
+  id          String @id @default(cuid())
+  name        String @unique
+  description String
+  icon        String
+  basePrice   String
+
+  // Relations
+  caregivers  CaregiverService[]
+}
+
+model Review {
+  id          String   @id @default(cuid())
+  rating      Int
+  comment     String?
+  createdAt   DateTime @default(now())
+
+  // Relations
+  serviceId   String
+  service     ServiceRequest @relation(fields: [serviceId], references: [id])
+  clientId    String
+  client      User           @relation(fields: [clientId], references: [id])
+  caregiverId String
+  caregiver   Caregiver      @relation(fields: [caregiverId], references: [id])
+}
